@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Monitoring System - v4.0</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0a0c;
+            --card-dark: #16161a;
+            --accent-blue: #00e5ff;
+            --warning-orange: #ff9100;
+            --danger-red: #ff5252;
+            --success-green: #00e676;
+            --text-gray: #b0bec5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Roboto', sans-serif;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--accent-blue);
+            padding-left: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; letter-spacing: 2px; }
+
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .status-card {
+            background: var(--card-dark);
+            padding: 15px;
+            border-radius: 4px;
+            border-bottom: 2px solid #333;
+        }
+
+        .status-val {
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            margin: 5px 0;
+        }
+
+        .status-label { color: var(--text-gray); font-size: 0.8rem; text-transform: uppercase; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--card-dark);
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            color: var(--accent-blue);
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-container { height: 300px; width: 100%; }
+
+        .alert-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #2d2d35;
+            font-size: 0.85rem;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .badge-danger { background: var(--danger-red); color: white; }
+        .badge-warning { background: var(--warning-orange); color: black; }
+
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>INDUSTRIAL POINT // PLANT 01</h1>
+        <p style="color: var(--text-gray); font-size: 0.8rem;">Status: <span style="color: var(--success-green)">SISTEMA ONLINE</span> | Porto Alegre, BR</p>
+    </div>
+    <div id="clock" style="font-family: 'Orbitron'; color: var(--accent-blue)">00:00:00</div>
+</header>
+
+<div class="status-bar">
+    <div class="status-card" style="border-bottom-color: var(--success-green);">
+        <div class="status-label">Eficiência (OEE)</div>
+        <div class="status-val">84.2%</div>
+    </div>
+    <div class="status-card" style="border-bottom-color: var(--accent-blue);">
+        <div class="status-label">Produção Total</div>
+        <div class="status-val">12,450</div>
+    </div>
+    <div class="status-card" style="border-bottom-color: var(--danger-red);">
+        <div class="status-label">Tempo de Parada</div>
+        <div class="status-val">14m</div>
+    </div>
+    <div class="status-card" style="border-bottom-color: var(--warning-orange);">
+        <div class="status-label">Consumo Energético</div>
+        <div class="status-val">452 kWh</div>
+    </div>
+</div>
+
+<div class="main-grid">
+    <div class="panel">
+        <div class="panel-title"><span>●</span> PRODUÇÃO EM TEMPO REAL (H x H)</div>
+        <div class="chart-container">
+            <canvas id="prodChart"></canvas>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title"><span>●</span> ALERTAS DE MANUTENÇÃO</div>
+        <div class="alert-list">
+            <div class="alert-item">
+                <span>Turbina Leste - Vibração Alta</span>
+                <span class="badge badge-danger">CRÍTICO</span>
+            </div>
+            <div class="alert-item">
+                <span>Troca de Filtro - Linha C</span>
+                <span class="badge badge-warning">PREVENTIVA</span>
+            </div>
+            <div class="alert-item">
+                <span>Sensor de Temp. Estufa 02</span>
+                <span class="badge badge-warning">CHECAR</span>
+            </div>
+            <div class="alert-item">
+                <span>Nível de Lubrificante Baixo</span>
+                <span class="badge badge-danger">CRÍTICO</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+
+
+    const ctxProd = document.getElementById('prodChart').getContext('2d');
+    new Chart(ctxProd, {
+        type: 'line',
+        data: {
+            labels: ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00'],
+            datasets: [{
+                label: 'Produção Real',
+                data: [1200, 1900, 1700, 2100, 2400, 2200, 2500],
+                borderColor: '#00e5ff',
+                backgroundColor: 'rgba(0, 229, 255, 0.1)',
+                fill: true,
+                tension: 0.4
+            }, {
+                label: 'Meta',
+                data: [1500, 1500, 1500, 1500, 1500, 1500, 1500],
+                borderColor: '#ffffff33',
+                borderDash: [5, 5],
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { grid: { color: '#2d2d35' }, ticks: { color: '#b0bec5' } },
+                x: { grid: { display: false }, ticks: { color: '#b0bec5' } }
+            },
+            plugins: {
+                legend: { labels: { color: '#b0bec5' } }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
